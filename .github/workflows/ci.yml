@@ -43,8 +43,11 @@ jobs:
         run: |
           emacs -Q --batch --eval '(unless (and (fboundp (quote json-serialize)) (fboundp (quote json-parse-buffer)) (json-available-p)) (princ "Emacs JSON support is required\n") (kill-emacs 1))'
 
-      - name: Byte-compile and run tests
-        run: make check
+      - name: Byte-compile
+        run: emacs -Q --batch -L . -f batch-byte-compile selinux-mode.el
+
+      - name: Run tests
+        run: emacs -Q --batch -L . -l selinux-mode-test.el -f ert-run-tests-batch-and-exit
 
   refpolicy-download:
     name: Refpolicy download smoke test
