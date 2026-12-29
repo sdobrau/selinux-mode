@@ -809,7 +809,8 @@ that order, returning the first that exists."
                  (<= (file-attribute-size attributes)
                      selinux-mode--cache-max-file-size))
         (with-temp-buffer
-          (let ((coding-system-for-read 'utf-8))
+          (set-buffer-multibyte nil)
+          (let ((coding-system-for-read 'no-conversion))
             (insert-file-contents file))
           (goto-char (point-min))
           (let ((object (json-parse-buffer
@@ -822,12 +823,19 @@ that order, returning the first that exists."
               (error "Trailing data in cache file"))
             object))))))
 
+(defun selinux-mode--cache-json-serialize (object)
+  "Serialize OBJECT to unibyte UTF-8 JSON bytes."
+  (let ((encoded (json-serialize object)))
+    (if (multibyte-string-p encoded)
+        (encode-coding-string encoded 'utf-8 t)
+      encoded)))
+
 (defun selinux-mode--write-cache-json-file (file object)
   "Write JSON OBJECT to cache FILE atomically."
   (selinux-mode--write-cache-file-atomic
    file
    (lambda (tmp)
-     (let ((encoded (json-serialize object))
+     (let ((encoded (selinux-mode--cache-json-serialize object))
            (coding-system-for-write 'no-conversion))
        (with-temp-file tmp
          (set-buffer-multibyte nil)

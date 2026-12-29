@@ -20,7 +20,7 @@
 (defun selinux-mode-test--write-json (file object)
   "Write OBJECT as JSON to FILE, creating parent directories."
   (make-directory (file-name-directory file) t)
-  (let ((encoded (json-serialize object))
+  (let ((encoded (selinux-mode--cache-json-serialize object))
         (coding-system-for-write 'no-conversion))
     (with-temp-file file
       (set-buffer-multibyte nil)
