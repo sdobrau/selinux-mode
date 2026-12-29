@@ -29,7 +29,7 @@ jobs:
           - "release-snapshot"
           - "snapshot"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Setup Emacs
         uses: purcell/setup-emacs@master
@@ -43,18 +43,26 @@ jobs:
         run: |
           emacs -Q --batch --eval '(unless (and (fboundp (quote json-serialize)) (fboundp (quote json-parse-buffer)) (json-available-p)) (princ "Emacs JSON support is required\n") (kill-emacs 1))'
 
+      - name: Install Cask
+        run: |
+          git clone --depth 1 https://github.com/cask/cask.git "$HOME/.cask"
+          echo "$HOME/.cask/bin" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: cask install
+
       - name: Byte-compile
-        run: emacs -Q --batch -L . -f batch-byte-compile selinux-mode.el
+        run: cask emacs --batch -L . -f batch-byte-compile selinux-mode.el
 
       - name: Run tests
-        run: emacs -Q --batch -L . -l selinux-mode-test.el -f ert-run-tests-batch-and-exit
+        run: cask emacs --batch -L . -l selinux-mode-test.el -f ert-run-tests-batch-and-exit
 
   refpolicy-download:
     name: Refpolicy download smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Setup Emacs
         uses: purcell/setup-emacs@master

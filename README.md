@@ -113,6 +113,6 @@ The ERT suite is self-contained (creates temporary fixtures; no examples
 directory needed).
 
 ```sh
-emacs -Q --batch -L . -f batch-byte-compile selinux-mode.el
-emacs -Q --batch -L . -l selinux-mode-test.el -f ert-run-tests-batch-and-exit
+cask emacs --batch -L . -f batch-byte-compile selinux-mode.el
+cask emacs --batch -L . -l selinux-mode-test.el -f ert-run-tests-batch-and-exit
 ```
