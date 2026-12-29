@@ -829,8 +829,8 @@ SETUP, when non-nil, is called in the buffer before completing."
                            (lambda (item)
                              (string-match-p "interface"
                                              (xref-item-summary item)))
-                           defs))))))
-      (delete-directory root t)))))
+                           defs)))))))
+      (delete-directory root t))))
 
 (ert-deftest selinux-mode-test-describe-symbol-and-cache-info ()
   (let* ((root (make-temp-file "seltest-describe-" t))
@@ -3721,7 +3721,7 @@ SETUP, when non-nil, is called in the buffer before completing."
                            (cdr (assoc "Type"
                                        (selinux-mode-imenu-create-index)))))
                       (dolist (name '("parent_t" "child_t" "child2_t"))
-                        (should (assoc name type-entries))))))
+                        (should (assoc name type-entries)))))
                 (when (buffer-live-p buffer)
                   (kill-buffer buffer))))
             (let ((buffer (find-file-noselect cil)))
@@ -3742,9 +3742,9 @@ SETUP, when non-nil, is called in the buffer before completing."
                            (cdr (assoc "Type"
                                        (selinux-mode-imenu-create-index)))))
                       (dolist (name '("cil_parent_t" "cil_child_t"))
-                        (should (assoc name type-entries))))))
+                        (should (assoc name type-entries)))))
                 (when (buffer-live-p buffer)
-                  (kill-buffer buffer))))
+                  (kill-buffer buffer))))))
       (delete-directory root t))))
 
 (ert-deftest selinux-mode-test-doc-formatting-advanced ()

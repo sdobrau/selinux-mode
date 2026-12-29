@@ -19,8 +19,8 @@
 ;;   booleans, classes, permissions) queried from `seinfo'
 ;; - completion at point for interfaces, macros, permission sets, class sets,
 ;;   types, attributes, roles, users, booleans, classes, and permissions (with
-;;   m:/i:/ps:/cs:/t:/a:/r:/u:/b:/c:/p: kind prefixes, plus permission-context
-;;   completion inside allow/class permission lists)
+;;   m:/i:/ps:/cs:/t:/a:/r:/u:/b:/s:/pc:/c:/p: kind prefixes, plus
+;;   permission-context completion inside allow/class permission lists)
 ;; - eldoc support for interfaces/macros (definition location and comment
 ;;   docs), class/permission sets, permissions, and policy-info symbol kinds
 ;; - xref backend for definitions and references, imenu, and defun navigation
@@ -777,11 +777,6 @@ that order, returning the first that exists."
 (defun selinux-mode--cache-file (name)
   "Return cache file NAME under `selinux-mode-cache-directory'."
   (expand-file-name name (expand-file-name selinux-mode-cache-directory)))
-
-(defun selinux-mode--ensure-cache-directory ()
-  "Ensure the cache directory exists."
-  (ignore-errors
-    (make-directory (expand-file-name selinux-mode-cache-directory) t)))
 
 (defvar selinux-mode--cache-max-file-size (* 32 1024 1024)
   "Maximum size in bytes of a cache file accepted by the JSON reader.")
@@ -2233,11 +2228,6 @@ Existing line breaks are preserved; only overlong lines are wrapped."
   "Return the first definition entry named NAME."
   (car (selinux-mode-interface-entries name)))
 
-(defun selinux-mode-interface-definition (name)
-  "Return the full definition text for NAME, or nil."
-  (when-let* ((entry (selinux-mode-interface-entry name)))
-    (selinux-mode-entry-definition entry)))
-
 (defun selinux-mode--xref-identifier-at-point ()
   "Return the SELinux identifier at point, or nil."
   (save-excursion
@@ -2632,11 +2622,6 @@ keywords to those for that symbol kind."
                 (unless (member file project-files)
                   (search-requires file))))))
         (nreverse require-matches)))))
-
-(defun selinux-mode--permission-p (identifier)
-  "Return non-nil if IDENTIFIER is a known SELinux permission."
-  (let ((info (selinux-mode--policy-info)))
-    (and (gethash identifier (plist-get info :permissions)) t)))
 
 (defun selinux-mode--xref-search-references-buffer (identifier file)
   "Return xref matches for IDENTIFIER references in the current buffer."
@@ -3855,10 +3840,6 @@ Set `selinux-mode--match-face' to its face."
     "gen_bool" "gen_tunable" "gen_user" "gen_context")
   "m4 and refpolicy control keywords.")
 
-(defconst selinux-mode-fc-keywords
-  '("gen_context" "gen_user" "genfscon")
-  "Keywords used in SELinux file context files.")
-
 (defconst selinux-mode-cil-keywords
   '("allow" "allowxperm" "auditallow" "auditallowxperm"
     "dontaudit" "dontauditxperm" "neverallow" "neverallowxperm"
@@ -3948,11 +3929,6 @@ Set `selinux-mode--match-face' to its face."
 
 (defconst selinux-mode-cil-font-lock-defaults
   (list selinux-mode-cil-font-lock-keywords nil nil nil nil))
-
-(defconst selinux-mode-policy-keywords
-  (append selinux-mode-policy-rule-keywords
-          selinux-mode-policy-declaration-keywords
-          selinux-mode-policy-m4-keywords))
 
 ;;; Completion at point
 
@@ -5459,10 +5435,6 @@ When KIND is non-nil, label every candidate as KIND."
                 t)
                (t nil)))))))))))
 
-(defun selinux-mode--permission-context-p ()
-  "Return non-nil when point is in a policy permission position."
-  (not (null (selinux-mode--permission-context-class))))
-
 (defun selinux-mode--permission-names-for-class (class)
   "Return policy permissions supported by object CLASS."
   (cl-remove-if-not
@@ -5793,22 +5765,6 @@ candidate list from `selinux-mode--completion-candidate-names'."
                (> (length common) (length string)))
           common
         string)))))
-
-(defun selinux-mode--completion-table
-    (string predicate action kind &optional candidates)
-  "Programmed completion table for SELinux policy definitions.
-STRING is the current completion input, PREDICATE is the completion
-predicate, ACTION is the programmed-completion action, and KIND is
-the optional definition kind restriction.  Optional CANDIDATES is a
-precomputed candidate list."
-  (if (eq action 'metadata)
-      '(metadata)
-    (selinux-mode--completion-result
-     string predicate action
-     (selinux-mode--completion-matches
-      string predicate kind
-      (or candidates
-          (selinux-mode--completion-candidate-names kind))))))
 
 (defun selinux-mode--completion-table-for-kind (kind &optional candidates)
   "Return a programmed completion table restricted to KIND.
