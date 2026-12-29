@@ -1001,38 +1001,50 @@ SETUP, when non-nil, is called in the buffer before completing."
       (delete-directory root t))))
 
 (ert-deftest selinux-mode-test-font-lock-and-mark-defun ()
-  (with-temp-buffer
-    (insert (concat
-             "policy_module(foo, 1.0)\n"
-             "type foo_t;\n"
-             "interface(`foo_if',`\n"
-             "\tallow $1 foo_t:file read;\n"
-             "')\n"
-             "allow foo_t foo_t:file read;\n"))
-    (setq buffer-file-name "/tmp/fontlock.te")
-    (selinux-mode)
-    (font-lock-ensure)
-    (cl-flet ((face-of (snippet &optional offset)
-                (goto-char (point-min))
-                (search-forward snippet)
-                (get-text-property (+ (match-beginning 0) (or offset 0))
-                                   'face)))
-      (should (eq (face-of "policy_module") 'selinux-mode-m4-face))
-      (should (eq (face-of "type foo_t;" (length "type "))
-                  'selinux-mode-type-face))
-      (should (eq (face-of "interface(`foo_if'") 'selinux-mode-m4-face))
-      (should (eq (face-of "allow foo_t foo_t:file read;")
-                  'selinux-mode-keyword-face))
-      (should (eq (face-of "allow foo_t foo_t:file read;"
-                           (length "allow foo_t foo_t:file "))
-                  'selinux-mode-permission-face)))
-    (goto-char (point-min))
-    (search-forward "allow $1")
-    (call-interactively #'mark-defun)
-    (let ((region (buffer-substring-no-properties
-                   (region-beginning) (region-end))))
-      (should (string-match-p "interface(`foo_if'" region))
-      (should (string-match-p "')" region)))))
+  (let ((root (make-temp-file "seltest-fontlock-" t)))
+    (unwind-protect
+        (selinux-mode-test--with-env
+            ((selinux-mode-include-directory nil)
+             (selinux-mode-refpolicy-directory nil)
+             (selinux-mode-cache-directory (expand-file-name "cache/" root))
+             (selinux-mode--policy-info-cache
+              (selinux-mode-test--policy-info)))
+          (with-temp-buffer
+            (insert (concat
+                     "policy_module(foo, 1.0)\n"
+                     "type foo_t;\n"
+                     "interface(`foo_if',`\n"
+                     "\tallow $1 foo_t:file read;\n"
+                     "')\n"
+                     "allow foo_t foo_t:file read;\n"))
+            (setq buffer-file-name "/tmp/fontlock.te")
+            (selinux-mode)
+            (font-lock-ensure)
+            (cl-flet ((face-of (snippet &optional offset)
+                        (goto-char (point-min))
+                        (search-forward snippet)
+                        (get-text-property
+                         (+ (match-beginning 0) (or offset 0))
+                         'face)))
+              (should (eq (face-of "policy_module")
+                          'selinux-mode-m4-face))
+              (should (eq (face-of "type foo_t;" (length "type "))
+                          'selinux-mode-type-face))
+              (should (eq (face-of "interface(`foo_if'")
+                          'selinux-mode-m4-face))
+              (should (eq (face-of "allow foo_t foo_t:file read;")
+                          'selinux-mode-keyword-face))
+              (should (eq (face-of "allow foo_t foo_t:file read;"
+                                   (length "allow foo_t foo_t:file "))
+                          'selinux-mode-permission-face)))
+            (goto-char (point-min))
+            (search-forward "allow $1")
+            (call-interactively #'mark-defun)
+            (let ((region (buffer-substring-no-properties
+                           (region-beginning) (region-end))))
+              (should (string-match-p "interface(`foo_if'" region))
+              (should (string-match-p "')" region)))))
+      (delete-directory root t))))
 
 (ert-deftest selinux-mode-test-mark-defun-nested-interfaces ()
   (with-temp-buffer
